@@ -1,12 +1,15 @@
 // User Types
 export type UserRole = 'mother' | 'doctor' | 'nurse' | 'driver' | 'admin' | 'hospital_admin';
 
+export const DEFAULT_USER_ROLE: UserRole = 'mother';
+
 export interface User {
     id: string;
     name: string;
     email: string;
     phone: string;
     role: UserRole;
+    hospitalId?: string; // For doctors, nurses, drivers
     location?: {
         lat: number;
         lng: number;
@@ -17,8 +20,41 @@ export interface User {
     emergencyContact?: string;
     bloodType?: string;
     medicalHistory?: string[];
+    fcmToken?: string; // For push notifications
     createdAt: Date;
     updatedAt: Date;
+}
+
+// Doctor Type
+export interface Doctor extends User {
+    specialization: string
+    hospitalId: string
+    yearsOfExperience?: number
+    qualifications?: string[]
+    rating?: number
+    isAvailable: boolean
+    licenseNumber?: string
+}
+
+// Nurse Type
+export interface Nurse extends User {
+    hospitalId: string
+    department?: string
+    shift?: 'morning' | 'evening' | 'night'
+    yearsOfExperience?: number
+    qualifications?: string[]
+    isAvailable: boolean
+}
+
+// Mother Type
+export interface Mother extends User {
+    age?: number
+    pregnanciesCount?: number
+    expectedDeliveryDate?: Date
+    hospitalId?: string
+    assignedDoctorId?: string
+    assignedNurseId?: string
+    emergencyHistory?: string[]
 }
 
 // Hospital Types
@@ -47,6 +83,7 @@ export interface Hospital {
     subscriptionTier?: 'basic' | 'premium' | 'enterprise';
     rating: number;
     reviews: number;
+    adminId?: string; // Hospital admin user ID
     createdAt: Date;
     updatedAt: Date;
 }
@@ -69,6 +106,7 @@ export interface Emergency {
     estimatedArrivalTime?: Date;
     actualArrivalTime?: Date;
     notes?: string;
+    alertSent: boolean; // Track if notifications were sent
     createdAt: Date;
     updatedAt: Date;
 }
@@ -140,7 +178,7 @@ export interface Notification {
     title: string;
     body: string;
     type: 'emergency' | 'transport' | 'appointment' | 'general';
-    data?: Record<string, any>;
+    data?: Record<string, unknown>;
     isRead: boolean;
     createdAt: Date;
 }
@@ -150,7 +188,7 @@ export interface Referral {
     id: string;
     fromHospitalId: string;
     toHospitalId: string;
-    patientId: string;
+    motherId: string;
     reason: string;
     priority: 'low' | 'medium' | 'high' | 'urgent';
     status: 'pending' | 'accepted' | 'rejected' | 'completed';
@@ -203,6 +241,46 @@ export interface SearchFilters {
 // Real-time Update Types
 export interface RealtimeUpdate {
     type: 'location' | 'availability' | 'status' | 'emergency';
-    data: any;
+    data: Record<string, unknown>;
     timestamp: Date;
 }
+
+export function isDoctor(user: User): user is Doctor {
+    return user.role === 'doctor'
+}
+
+export function isNurse(user: User): user is Nurse {
+    return user.role === 'nurse'
+}
+
+export function isMother(user: User): user is Mother {
+    return user.role === 'mother'
+}
+
+// Firebase Collection Names
+export const COLLECTIONS = {
+    USERS: 'users',
+    HOSPITALS: 'hospitals',
+    APPOINTMENTS: 'appointments',
+    EMERGENCIES: 'emergencies',
+    DRIVERS: 'drivers',
+    TRANSPORT_REQUESTS: 'transportRequests',
+    VIDEO_CALLS: 'videoCalls',
+    NOTIFICATIONS: 'notifications',
+    MESSAGES: 'messages',
+    THREADS: 'threads',
+    SYMPTOMS: 'symptoms',
+    REFERRALS: 'referrals',
+    SUBSCRIPTIONS: 'subscriptions',
+    AUDIT_LOGS: 'auditLogs',
+} as const;
+
+// Firebase Realtime Database Paths
+export const REALTIME_PATHS = {
+    LOCATIONS: 'locations',
+    AVAILABILITY: 'availability',
+    VIDEO_SIGNALS: 'videoSignals',
+} as const;
+
+
+
